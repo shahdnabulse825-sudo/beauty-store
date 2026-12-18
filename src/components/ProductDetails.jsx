@@ -30,7 +30,6 @@ function ProductDetails(props) {
           <h4 className="product-price">
             ${props.product.price}
           </h4>
-
           <p>Rating: {props.product.rating}</p>
         </div>
       </div>
