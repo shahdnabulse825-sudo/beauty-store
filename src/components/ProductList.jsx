@@ -1,14 +1,11 @@
-
 import { useState, useEffect } from 'react';
 import Container from 'react-bootstrap/Container';
 import Card from 'react-bootstrap/Card';
 import Button from 'react-bootstrap/Button';
 import ProductDetails from './ProductDetails';
-
 function ProductList() {
   const [products, setProducts] = useState([]);
   const [selectedProduct, setSelectedProduct] = useState(null);
-
   useEffect(() => {
     Promise.all([
       fetch('https://dummyjson.com/products/category/beauty'),
