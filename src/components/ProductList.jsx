@@ -1,72 +1,132 @@
 import { useState, useEffect } from 'react';
 import Container from 'react-bootstrap/Container';
 import Card from 'react-bootstrap/Card';
-import Button from 'react-bootstrap/Button';
-import ProductDetails from './ProductDetails';
+import Row from 'react-bootstrap/Row';
+import Col from 'react-bootstrap/Col';
+import Spinner from 'react-bootstrap/Spinner';
+import Alert from 'react-bootstrap/Alert';
+import { Link } from 'react-router-dom';
+import { getProducts } from '../api/productsApi';
+import ProductFilters from './ProductFilters';
+
 function ProductList() {
   const [products, setProducts] = useState([]);
-  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState('all');
+  const [sort, setSort] = useState('');
+
   useEffect(() => {
-    Promise.all([
-      fetch('https://dummyjson.com/products/category/beauty'),
-      fetch('https://dummyjson.com/products/category/skin-care'),
-      fetch('https://dummyjson.com/products/category/fragrances')
-    ])
-      .then(responses => {
-        return Promise.all(responses.map(res => res.json()));
-      })
+    getProducts()
       .then(data => {
-        const allProducts = data.flatMap(item => item.products);
-        setProducts(allProducts);
+        setProducts(data);
       })
-      .catch(error => console.log(error));
+      .catch(error => {
+        setError('Something went wrong while loading products.');
+        console.log(error);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   }, []);
 
-  if (selectedProduct) {
-    return (
-      <ProductDetails
-        product={selectedProduct}
-        onBack={() => setSelectedProduct(null)}
-      />
-    );
+  const filteredProducts = products.filter(product => {
+    const matchesSearch = product.title.toLowerCase().includes(search.toLowerCase());
+
+    const matchesCategory =
+      category === 'all' || product.category === category;
+
+    return matchesSearch && matchesCategory;
+  });
+
+  const sortedProducts = [...filteredProducts];
+
+  if (sort === 'low') {
+    sortedProducts.sort((a, b) => a.price - b.price);
+  } else if (sort === 'high') {
+    sortedProducts.sort((a, b) => b.price - a.price);
+  } else if (sort === 'rating') {
+    sortedProducts.sort((a, b) => b.rating - a.rating);
+  }
+
+  function clearFilters() {
+    setSearch('');
+    setCategory('all');
+    setSort('');
   }
 
   return (
     <Container id="products">
       <h2 className="section-title">Our Products</h2>
 
-      <div className="products-container">
-        {products.map(product => (
-          <Card className="product-card" key={product.id}>
-            <Card.Img
-              variant="top"
-              src={product.thumbnail}
-              alt={product.title}
-            />
+      {!loading && !error && (
+        <ProductFilters
+          search={search}
+          setSearch={setSearch}
+          category={category}
+          setCategory={setCategory}
+          sort={sort}
+          setSort={setSort}
+          onClear={clearFilters}
+        />
+      )}
 
-            <Card.Body>
-              <Card.Title>{product.title}</Card.Title>
+      {loading && (
+        <div className="text-center">
+          <Spinner animation="border" variant="secondary" />
+          <p>Loading products...</p>
+        </div>
+      )}
 
-              <Card.Text>
-                {product.category}
-              </Card.Text>
+      {error && (
+        <Alert variant="danger">
+          {error}
+        </Alert>
+      )}
 
-              <h5 className="product-price">
-                ${product.price}
-              </h5>
+      {!loading && !error && (
+        <>
+          {sortedProducts.length === 0 ? (
+            <p className="text-center">No products found.</p>
+          ) : (
+            <Row>
+              {sortedProducts.map(product => (
+                <Col xs={12} sm={6} md={4} lg={3} key={product.id}>
+                  <Card className="product-card">
+                    <Card.Img
+                      variant="top"
+                      src={product.thumbnail}
+                      alt={product.title}
+                    />
 
-              <Button
-                className="product-button"
-                onClick={() => setSelectedProduct(product)}
-              >
-                View Details
-              </Button>
-            </Card.Body>
-          </Card>
-        ))}
-      </div>
+                    <Card.Body>
+                      <Card.Title>{product.title}</Card.Title>
+
+                      <Card.Text>
+                        {product.category}
+                      </Card.Text>
+
+                      <h5 className="product-price">
+                        ${product.price}
+                      </h5>
+
+                      <Link
+                        to={`/product/${product.id}`}
+                        className="btn product-button"
+                      >
+                        View Details
+                      </Link>
+                    </Card.Body>
+                  </Card>
+                </Col>
+              ))}
+            </Row>
+          )}
+        </>
+      )}
     </Container>
   );
 }
 
-export default ProductList;
+export default ProductList
